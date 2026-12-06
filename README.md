@@ -57,9 +57,9 @@ AWS_PROFILE=ohashid2-admin AWS_REGION=ap-northeast-1 STACK_NAME=spa-textcodec-oh
 | AWS アカウント / プロファイル | 585768154407 / `ohashid2-admin` (MFA が必要) |
 | リージョン / スタック名 | `ap-northeast-1` / `spa-textcodec-ohashid-net` |
 | パラメータ | AppName `spa-textcodec`、DistributionCNAME `spa-textcodec.ohashid.net`、ACM 証明書はほかのツールと同じ (`*.ohashid.net`、us-east-1) |
-| S3 バケット | (スタックの作成後に記入) |
-| CloudFront | (スタックの作成後に記入) |
-| DNS | `ohashid.net` のホストゾーンは別アカウント (307706663051、プロファイル `ohashid-admin`)。`spa-textcodec.ohashid.net` の A / AAAA の ALIAS レコードを、スタックの Output `DistributionDomain` に向けて手動で作る (テンプレートの管理外) |
+| S3 バケット | `bucket-spa-textcodec-585768154407-ap-northeast-1` (ログ: `bucket-spa-textcodec-logs-585768154407-ap-northeast-1`) |
+| CloudFront | `ELF2ANVHS2P7E` (`d2jjwud7doe1jg.cloudfront.net`) |
+| DNS | `ohashid.net` のホストゾーンは別アカウント (307706663051、プロファイル `ohashid-admin`)。`spa-textcodec.ohashid.net` の A / AAAA の ALIAS レコードを、スタックの Output `DistributionDomain` に向けて手動で作った (2026-12-06、テンプレートの管理外) |
 
 ## 広告 (Google AdSense)
 
