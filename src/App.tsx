@@ -12,7 +12,7 @@ import { CODEC_LABEL, DEFAULT_SETTINGS, convert, detect, type Codec, type Direct
 import { ReadFileError, fileNameFor, readFileBytes, readTextFile, saveBytes, sniffType } from './lib/readFile';
 import { parseUrlParts } from './lib/url';
 import { LangSuggest, LangSwitcher } from './i18n/LangSwitcher';
-import { t } from './i18n/core';
+import { rootHref, t } from './i18n/core';
 
 /** localStorage に保存するのは、タブ・向き・設定だけ。入力した内容は保存しない (docs/design.md) */
 const STATE_KEY = 'textcodec.state';
@@ -390,8 +390,8 @@ export default function App() {
       <footer className="app-foot">
         <span>{t.app50}</span>
         <nav className="foot-links">
-          <a href="https://ohashid.net/">{t.footTools}</a>
-          <a href="https://ohashid.net/privacy.html">{t.footPrivacy}</a>
+          <a href={rootHref}>{t.footTools}</a>
+          <a href={`${rootHref}privacy.html`}>{t.footPrivacy}</a>
         </nav>
       </footer>
     </div>
