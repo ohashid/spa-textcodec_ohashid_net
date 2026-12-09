@@ -1,11 +1,12 @@
 /** 読み込めるファイルの大きさの上限 (バイト) */
+import { t } from '../i18n/core';
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export class ReadFileError extends Error {}
 
 export async function readFileBytes(file: File): Promise<Uint8Array> {
   if (file.size > MAX_FILE_BYTES) {
-    throw new ReadFileError(`ファイルが大きすぎます (${(file.size / 1024 / 1024).toFixed(1)} MB)。${MAX_FILE_BYTES / 1024 / 1024} MB までにしてください。`);
+    throw new ReadFileError(t.readFile1((file.size / 1024 / 1024).toFixed(1), MAX_FILE_BYTES / 1024 / 1024));
   }
   return new Uint8Array(await file.arrayBuffer());
 }
@@ -16,7 +17,7 @@ export async function readTextFile(file: File): Promise<string> {
   try {
     return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
-    throw new ReadFileError('UTF-8 のテキストとして読めません。ファイルそのものを Base64 にするときは、Base64 のタブで「エンコード」を選んでから開いてください。');
+    throw new ReadFileError(t.readFile2);
   }
 }
 

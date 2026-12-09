@@ -1,4 +1,6 @@
+import { locale } from '../i18n/core';
 import { charInfo } from './chars';
+import { t } from '../i18n/core';
 
 export type Base64Variant = 'standard' | 'url' | 'mime';
 
@@ -66,8 +68,8 @@ const LOOKUP = (() => {
 function describeChar(ch: string): string {
   const cp = ch.codePointAt(0)!;
   const info = charInfo(cp);
-  if (info.kind === 'invisible' || info.kind === 'notice') return `「${info.name}」(${info.code})`;
-  return `「${ch}」`;
+  if (info.kind === 'invisible' || info.kind === 'notice') return t.base641(info.name, info.code);
+  return t.base642(ch);
 }
 
 /**
@@ -83,9 +85,9 @@ export function decodeBase64(input: string): Base64Decoded {
   if (m) {
     dataUriType = m[1] || 'text/plain';
     offset = m[0].length;
-    notes.push({ level: 'info', text: `data URI (種類: ${dataUriType}) の前置きを取り除いて、データ部分をデコードしました。` });
+    notes.push({ level: 'info', text: t.base643(dataUriType) });
   } else if (/^\s*data:[^,]*,/i.test(text)) {
-    return { ok: false, error: 'Base64 ではない data URI です (「;base64,」がありません)。URL のタブでデコードしてください。', pos: 0 };
+    return { ok: false, error: t.base644, pos: 0 };
   }
 
   const n = text.length;
@@ -111,10 +113,10 @@ export function decodeBase64(input: string): Base64Decoded {
     const v = c < 128 ? LOOKUP[c] : -1;
     if (v < 0) {
       const ch = String.fromCodePoint(text.codePointAt(i)!);
-      return { ok: false, error: `Base64 に使えない文字 ${describeChar(ch)} があります。`, pos: i };
+      return { ok: false, error: t.base645(describeChar(ch)), pos: i };
     }
     if (padStart >= 0) {
-      return { ok: false, error: 'パディング (=) のあとに、さらにデータが続いています。複数の Base64 をつなげていないか確認してください。', pos: padStart };
+      return { ok: false, error: t.base646, pos: padStart };
     }
     if (c === 43 || c === 47) hasStd = true;
     if (c === 45 || c === 95) hasUrl = true;
@@ -127,16 +129,16 @@ export function decodeBase64(input: string): Base64Decoded {
     }
   }
   if (count % 4 === 1) {
-    return { ok: false, error: `長さが正しくありません (Base64 の文字が ${count} 文字で、4 で割ると 1 余ります)。途中で切れていないか確認してください。`, pos: n };
+    return { ok: false, error: t.base647(count), pos: n };
   }
   if (padCount > 0) {
     const expected = (4 - (count % 4)) % 4;
-    if (padCount !== expected) notes.push({ level: 'warn', text: `パディング (=) の数が正しくありません (${padCount} 個。正しくは ${expected} 個)。無視してデコードしました。` });
+    if (padCount !== expected) notes.push({ level: 'warn', text: t.base648(padCount, expected) });
   }
   if ((acc & ((1 << bits) - 1)) !== 0) {
-    notes.push({ level: 'warn', text: '最後の文字に、使われないビットが立っています。途中で切れているか、Base64 として正しくない可能性があります。' });
+    notes.push({ level: 'warn', text: t.base649 });
   }
-  if (hasStd && hasUrl) notes.push({ level: 'warn', text: '基本形の文字 (+ /) と URL 用の文字 (- _) が混ざっています。' });
+  if (hasStd && hasUrl) notes.push({ level: 'warn', text: t.base6410 });
   return { ok: true, bytes: out.slice(0, o), alphabet: hasUrl ? 'url' : hasStd ? 'standard' : 'unknown', dataUriType, notes };
 }
 
@@ -181,7 +183,7 @@ export function parseJwt(input: string, nowMs = Date.now()): JwtView | null {
           claim,
           value: v,
           iso: d.toISOString().replace('.000Z', 'Z'),
-          local: d.toLocaleString('ja-JP', { timeZoneName: 'short' }),
+          local: d.toLocaleString(locale, { timeZoneName: 'short' }),
           expired: claim === 'exp' ? v * 1000 < nowMs : undefined,
         });
       }

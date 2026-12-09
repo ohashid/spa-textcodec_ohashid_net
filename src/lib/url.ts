@@ -1,8 +1,9 @@
 import { decodeBytes, hasLoneSurrogate, utf8Encode, type Charset } from './bytes';
+import { t } from '../i18n/core';
 
 export type UrlMode = 'component' | 'uri' | 'form';
 
-export type Note = { level: 'info' | 'warn'; text: string };
+export type Note = { level: 'info' | 'warn'; text: string; at?: number };
 
 /** そのまま残す文字 (ASCII)。ほかの文字は、UTF-8 のバイトごとに %XX にする */
 const KEEP: Record<UrlMode, RegExp> = {
@@ -20,7 +21,7 @@ const KEEP: Record<UrlMode, RegExp> = {
  */
 export function encodeUrl(text: string, mode: UrlMode): { text: string; notes: Note[] } {
   const notes: Note[] = [];
-  if (hasLoneSurrogate(text)) notes.push({ level: 'warn', text: '対になっていないサロゲートがあり、UTF-8 にできないため U+FFFD (\ufffd) としてエンコードしました。' });
+  if (hasLoneSurrogate(text)) notes.push({ level: 'warn', text: t.codec4 });
   let out = '';
   let keptPercent = 0;
   for (let i = 0; i < text.length; ) {
@@ -38,7 +39,7 @@ export function encodeUrl(text: string, mode: UrlMode): { text: string; notes: N
       for (const b of utf8Encode(ch)) out += '%' + b.toString(16).toUpperCase().padStart(2, '0');
     }
   }
-  if (keptPercent > 0) notes.push({ level: 'info', text: `すでにエンコードされている %XX (${keptPercent} 個) は、二重にエンコードしないようそのまま残しました。` });
+  if (keptPercent > 0) notes.push({ level: 'info', text: t.url1(keptPercent) });
   return { text: out, notes };
 }
 
@@ -93,13 +94,13 @@ export function decodeUrl(input: string, opts: { plusAsSpace: boolean; charset: 
   if (invalid) {
     notes.push({
       level: 'warn',
-      text: `%XX の並びに、${opts.charset === 'utf-8' ? 'UTF-8' : opts.charset} として正しくないバイトがあり、U+FFFD (\ufffd) に置き換えました。古いサイトの URL なら、文字コードを Shift_JIS などに変えてみてください。`,
+      text: t.url2(opts.charset === 'utf-8' ? 'UTF-8' : opts.charset),
     });
   }
   if (badPercent.length > 0) {
-    notes.push({ level: 'warn', text: `後ろに 16 進数 2 桁が続かない「%」が ${badPercent.length} 個あり、そのまま残しました。` });
+    notes.push({ level: 'warn', at: badPercent[0], text: t.url3(badPercent.length) });
   }
-  if (plusCount > 0) notes.push({ level: 'info', text: `「+」(${plusCount} 個) を空白にしました (フォームの形式・クエリ文字列での意味)。` });
+  if (plusCount > 0) notes.push({ level: 'info', text: t.url4(plusCount) });
   return { text: parts.join(''), notes, plusCount, badPercent };
 }
 

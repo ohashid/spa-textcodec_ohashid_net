@@ -1,4 +1,5 @@
 import { decodeHTML, decodeHTMLStrict } from 'entities';
+import { t } from '../i18n/core';
 
 export type HtmlMode = 'minimal' | 'nonascii';
 export type Note = { level: 'info' | 'warn'; text: string; at?: number };
@@ -55,13 +56,13 @@ export function decodeHtml(text: string): { text: string; notes: Note[] } {
   }
   const uniq = (a: string[]) => [...new Set(a)].slice(0, 10).join('  ');
   if (unknown.length > 0) {
-    notes.push({ level: 'warn', text: `HTML にない名前の参照があり、そのまま残しました: ${uniq(unknown)}`, at: unknownAt });
+    notes.push({ level: 'warn', text: t.html1(uniq(unknown)), at: unknownAt });
   }
   if (noSemicolon.length > 0) {
-    notes.push({ level: 'info', text: `セミコロン (;) のない参照を、ブラウザと同じように解釈しました: ${uniq(noSemicolon)}` });
+    notes.push({ level: 'info', text: t.html2(uniq(noSemicolon)) });
   }
   if (badNumber.length > 0) {
-    notes.push({ level: 'warn', text: `文字として正しくない数値文字参照があり、U+FFFD (\ufffd) にしました: ${uniq(badNumber)}` });
+    notes.push({ level: 'warn', text: t.html3(uniq(badNumber)) });
   }
   return { text: decodeHTML(text), notes };
 }

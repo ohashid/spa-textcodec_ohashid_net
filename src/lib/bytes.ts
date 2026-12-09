@@ -1,4 +1,5 @@
 /** バイト列とテキストの変換 (Base64・URL のデコードで共通に使う) */
+import { t } from '../i18n/core';
 
 export const CHARSETS = ['utf-8', 'shift_jis', 'euc-jp', 'utf-16le', 'utf-16be', 'windows-1252'] as const;
 export type Charset = (typeof CHARSETS)[number];
@@ -62,12 +63,12 @@ export function hexDump(bytes: Uint8Array, max = 64 * 1024): string {
     const ascii = Array.from(row, (b) => (b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : '.')).join('');
     lines.push(`${off.toString(16).padStart(8, '0')}  ${left.padEnd(23)}  ${right.padEnd(23)}  |${ascii}|`);
   }
-  if (bytes.length > n) lines.push(`… (残り ${(bytes.length - n).toLocaleString()} バイトは省略)`);
+  if (bytes.length > n) lines.push(t.bytes1((bytes.length - n).toLocaleString()));
   return lines.join('\n');
 }
 
 export function formatBytes(n: number): string {
-  if (n < 1024) return `${n.toLocaleString()} バイト`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB (${n.toLocaleString()} バイト)`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB (${n.toLocaleString()} バイト)`;
+  if (n < 1024) return t.bytes2(n.toLocaleString());
+  if (n < 1024 * 1024) return t.bytes3((n / 1024).toFixed(1), n.toLocaleString());
+  return t.bytes4((n / 1024 / 1024).toFixed(1), n.toLocaleString());
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n/core';
 export type UnicodeFormat = 'js' | 'es6' | 'python' | 'codepoint';
 export type Note = { level: 'info' | 'warn'; text: string };
 
@@ -52,7 +53,7 @@ export function decodeUnicode(input: string, simpleEscapes: boolean): { text: st
       if (cp > 0x10ffff) bad.push('U+' + cp.toString(16).toUpperCase());
       else out += String.fromCodePoint(cp);
     }
-    if (bad.length) notes.push({ level: 'warn', text: `Unicode の範囲 (U+10FFFF まで) を超える値は無視しました: ${bad.join(' ')}` });
+    if (bad.length) notes.push({ level: 'warn', text: t.unicode1(bad.join(' ')) });
     return { text: out, notes, count: cps.length };
   }
 
@@ -100,7 +101,7 @@ export function decodeUnicode(input: string, simpleEscapes: boolean): { text: st
       out += '\ufffd';
     }
   }
-  if (lone.length) notes.push({ level: 'warn', text: `対になっていないサロゲートがあり、U+FFFD (\ufffd) にしました: ${[...new Set(lone)].slice(0, 10).join(' ')}` });
-  if (bad.length) notes.push({ level: 'warn', text: `Unicode の範囲 (U+10FFFF まで) を超える値は、そのまま残しました: ${[...new Set(bad)].slice(0, 10).join(' ')}` });
+  if (lone.length) notes.push({ level: 'warn', text: t.unicode2([...new Set(lone)].slice(0, 10).join(' ')) });
+  if (bad.length) notes.push({ level: 'warn', text: t.unicode3([...new Set(bad)].slice(0, 10).join(' ')) });
   return { text: out, notes, count };
 }

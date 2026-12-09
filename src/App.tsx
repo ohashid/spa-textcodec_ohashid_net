@@ -11,6 +11,8 @@ import { findSpecials, lengths } from './lib/chars';
 import { CODEC_LABEL, DEFAULT_SETTINGS, convert, detect, type Codec, type Direction, type InputFile, type Note, type Settings } from './lib/codec';
 import { ReadFileError, fileNameFor, readFileBytes, readTextFile, saveBytes, sniffType } from './lib/readFile';
 import { parseUrlParts } from './lib/url';
+import { LangSuggest, LangSwitcher } from './i18n/LangSwitcher';
+import { t } from './i18n/core';
 
 /** localStorage に保存するのは、タブ・向き・設定だけ。入力した内容は保存しない (docs/design.md) */
 const STATE_KEY = 'textcodec.state';
@@ -40,20 +42,20 @@ function loadState(): Saved {
 
 const DESCRIPTION: Record<Codec, Record<Direction, string>> = {
   base64: {
-    encode: 'テキスト (UTF-8) やファイルを Base64 にします。',
-    decode: 'Base64 を元のテキストやデータに戻します。JWT なら中身も表示します。',
+    encode: t.app1,
+    decode: t.app2,
   },
   url: {
-    encode: '文字を %XX の形 (パーセントエンコード、UTF-8) にします。',
-    decode: '%XX の形を文字に戻します。URL なら要素にも分けます。',
+    encode: t.app3,
+    decode: t.app4,
   },
   html: {
-    encode: '& < > などを &amp; &lt; &gt; の形 (文字参照) にします。',
-    decode: '&amp;lt; や &amp;#x3042; などの文字参照を文字に戻します。',
+    encode: t.app5,
+    decode: t.app6,
   },
   unicode: {
-    encode: '文字を \\u3042 などのエスケープや U+3042 の形にします。',
-    decode: '\\u3042・\\u{1F600}・U+3042 などを文字に戻します。',
+    encode: t.app7,
+    decode: t.app8,
   },
 };
 
@@ -64,9 +66,7 @@ function toUi(notes: Note[], onJump: (pos: number) => void): UiNote[] {
       n.at !== undefined && n.at >= 0 ? (
         <>
           {n.text}{' '}
-          <button type="button" className="link-btn" onClick={() => onJump(n.at!)}>
-            位置へ移動
-          </button>
+          <button type="button" className="link-btn" onClick={() => onJump(n.at!)}>{t.app9}</button>
         </>
       ) : (
         n.text
@@ -80,24 +80,22 @@ function specialsNotes(text: string, where: string, onJump?: (pos: number) => vo
   const sp = findSpecials(text);
   const inv = sp.filter((s) => s.kind === 'invisible');
   const notice = sp.filter((s) => s.kind === 'notice');
-  const list = (a: typeof sp) => a.map((s) => `${s.name} (${s.code}) ${s.count} 個`).join('、');
+  const list = (a: typeof sp) => a.map((s) => t.app10(s.name, s.code, s.count)).join(t.app11);
   const out: UiNote[] = [];
   if (inv.length > 0) {
     out.push({
       level: 'warn',
       text: (
         <>
-          {where}に見えない文字があります: {list(inv)}。{' '}
+          {t.app12(where, list(inv))}{' '}
           {onJump && (
-            <button type="button" className="link-btn" onClick={() => onJump(Math.min(...inv.map((s) => s.first)))}>
-              最初の位置へ移動
-            </button>
+            <button type="button" className="link-btn" onClick={() => onJump(Math.min(...inv.map((s) => s.first)))}>{t.app13}</button>
           )}
         </>
       ),
     });
   }
-  if (notice.length > 0) out.push({ level: 'info', text: `${where}に注意が必要な文字があります: ${list(notice)}。` });
+  if (notice.length > 0) out.push({ level: 'info', text: t.app14(where, list(notice)) });
   return out;
 }
 
@@ -156,7 +154,7 @@ export default function App() {
       }
       setFileError(null);
     } catch (e) {
-      setFileError(e instanceof ReadFileError ? `${f.name}: ${e.message}` : `${f.name} を読み込めませんでした。`);
+      setFileError(e instanceof ReadFileError ? `${f.name}: ${e.message}` : t.app15(f.name));
     }
   };
   const openFileRef = useRef(openFile);
@@ -219,9 +217,7 @@ export default function App() {
         <>
           {result.error.message}{' '}
           {result.error.pos >= 0 && result.error.pos < deferred.length && (
-            <button type="button" className="link-btn" onClick={() => jumpTo(result.error!.pos)}>
-              位置へ移動
-            </button>
+            <button type="button" className="link-btn" onClick={() => jumpTo(result.error!.pos)}>{t.app9}</button>
           )}
         </>
       ),
@@ -232,15 +228,15 @@ export default function App() {
       level: 'info',
       text: (
         <>
-          入力は {CODEC_LABEL[detected]} でエンコードされているようです。{' '}
+          {t.app16(CODEC_LABEL[detected])}{' '}
           <button type="button" onClick={() => setCodec(detected)}>
-            {CODEC_LABEL[detected]} のタブでデコードする
+            {t.app17(CODEC_LABEL[detected])}
           </button>
         </>
       ),
     });
   }
-  if (!activeFile && dir === 'encode') inputNotes.push(...specialsNotes(deferred, '入力', jumpTo));
+  if (!activeFile && dir === 'encode') inputNotes.push(...specialsNotes(deferred, t.app18, jumpTo));
 
   // 出力の注記
   const outputNotes: UiNote[] = result ? toUi(result.notes, jumpTo) : [];
@@ -249,31 +245,28 @@ export default function App() {
       level: 'info',
       text: (
         <>
-          結果に、まだ {CODEC_LABEL[codec]} でエンコードされた部分があります (二重にエンコードされていた可能性があります)。{' '}
-          <button type="button" onClick={() => setInput(output)}>
-            もう一度デコードする
-          </button>
+          {t.app19(CODEC_LABEL[codec])}{' '}
+          <button type="button" onClick={() => setInput(output)}>{t.app20}</button>
         </>
       ),
     });
   }
-  if (dir === 'decode' && output !== null && !result?.bytes?.shownAsHex) outputNotes.push(...specialsNotes(output, '結果'));
+  if (dir === 'decode' && output !== null && !result?.bytes?.shownAsHex) outputNotes.push(...specialsNotes(output, t.app21));
 
   const plain = dir === 'encode' ? deferred : (output ?? '');
 
   return (
     <div className="app">
+      <LangSuggest />
       <header className="app-head">
-        <h1>エンコード・デコード ツール</h1>
-        <p className="tagline">
-          Base64・URL・HTML エンティティ・Unicode の各エンコードとデコードをします。入力した内容はブラウザ内で処理し、サーバーへの送信や保存はしません
-          (広告配信のため Google のスクリプトを読み込みます)。
-        </p>
+        <h1>{t.app22}</h1>
+        <LangSwitcher />
+        <p className="tagline">{t.app23}</p>
       </header>
 
       <AdSlot slot={import.meta.env.VITE_AD_SLOT_TOP} position="top" />
 
-      <div className="tabs" role="tablist" aria-label="形式">
+      <div className="tabs" role="tablist" aria-label={t.app24}>
         {CODECS.map((c) => (
           <button key={c} type="button" role="tab" aria-selected={codec === c} onClick={() => setCodec(c)}>
             {CODEC_LABEL[c]}
@@ -282,10 +275,10 @@ export default function App() {
       </div>
 
       <div className="dir-bar">
-        <div className="seg" role="radiogroup" aria-label="向き">
+        <div className="seg" role="radiogroup" aria-label={t.app25}>
           {(['encode', 'decode'] as const).map((d) => (
             <button key={d} type="button" role="radio" aria-checked={dir === d} className={dir === d ? 'on' : ''} onClick={() => setDir(d)}>
-              {d === 'encode' ? 'エンコード' : 'デコード'}
+              {d === 'encode' ? t.app26 : t.app27}
             </button>
           ))}
         </div>
@@ -295,11 +288,9 @@ export default function App() {
       <div className={`workspace${deferred !== input ? ' stale' : ''}`}>
         <section className="pane" aria-labelledby="input-title">
           <div className="pane-head">
-            <h2 id="input-title">入力</h2>
+            <h2 id="input-title">{t.app18}</h2>
             <span className="spacer" />
-            <button type="button" onClick={() => fileRef.current?.click()}>
-              ファイルを開く…
-            </button>
+            <button type="button" onClick={() => fileRef.current?.click()}>{t.app28}</button>
             <input
               ref={fileRef}
               type="file"
@@ -319,9 +310,7 @@ export default function App() {
                 setFileError(null);
                 textareaRef.current?.focus();
               }}
-            >
-              クリア
-            </button>
+            >{t.app29}</button>
           </div>
           {activeFile ? (
             <div className="file-box">
@@ -330,13 +319,11 @@ export default function App() {
                 <br />
                 <span className="sub">
                   {formatBytes(activeFile.bytes.length)}
-                  {activeFile.type && ` ・ ${activeFile.type}`}
+                  {activeFile.type && t.app30(activeFile.type)}
                 </span>
               </p>
-              <p className="sub">ファイルの中身 (バイト列) をそのまま Base64 にしています。</p>
-              <button type="button" onClick={() => setFile(null)}>
-                ファイルをやめて、テキストを入力する
-              </button>
+              <p className="sub">{t.app31}</p>
+              <button type="button" onClick={() => setFile(null)}>{t.app32}</button>
             </div>
           ) : (
             <textarea
@@ -347,46 +334,42 @@ export default function App() {
               spellCheck={false}
               autoCapitalize="off"
               autoComplete="off"
-              aria-label="入力"
+              aria-label={t.app18}
               placeholder={
                 dir === 'encode'
-                  ? `ここにエンコードするテキストを入力します。${fileMode ? '\nファイルを開くと、ファイルそのものを Base64 にします。' : ''}\nファイルは、この画面のどこにドラッグ & ドロップしても読み込めます。`
-                  : 'ここにデコードするテキストを貼り付けます。\nファイルは、この画面のどこにドラッグ & ドロップしても読み込めます。'
+                  ? t.app34(fileMode ? t.app33 : '')
+                  : t.app35
               }
             />
           )}
           <div className="pane-foot">
             {len && !activeFile && (
               <>
-                <span>{len.codePoints.toLocaleString()} 文字</span>
-                <span>UTF-8 で {len.utf8.toLocaleString()} バイト</span>
+                <span>{t.app36(len.codePoints.toLocaleString())}</span>
+                <span>{t.app37(len.utf8.toLocaleString())}</span>
               </>
             )}
             <span className="spacer" />
-            <span>ファイルはドラッグ & ドロップでも読み込めます</span>
+            <span>{t.app38}</span>
           </div>
           <Notes notes={inputNotes} />
         </section>
 
         <section className="pane" aria-labelledby="output-title">
           <div className="pane-head">
-            <h2 id="output-title">出力</h2>
+            <h2 id="output-title">{t.app39}</h2>
             <span className="spacer" />
             <CopyButton text={output ?? ''} disabled={output === null} />
             {result?.bytes && (
-              <button type="button" onClick={() => saveBytes(result.bytes!.data, fileNameFor(result.bytes!.type ?? sniffType(result.bytes!.data)), result.bytes!.type)}>
-                ファイルとして保存
-              </button>
+              <button type="button" onClick={() => saveBytes(result.bytes!.data, fileNameFor(result.bytes!.type ?? sniffType(result.bytes!.data)), result.bytes!.type)}>{t.app40}</button>
             )}
-            <button type="button" disabled={output === null || !!result?.bytes?.shownAsHex} onClick={swap} title="出力を入力に移し、エンコードとデコードを入れ替えます">
-              ⇄ 逆に変換
-            </button>
+            <button type="button" disabled={output === null || !!result?.bytes?.shownAsHex} onClick={swap} title={t.app41}>{t.app42}</button>
           </div>
           <OptionsBar codec={codec} dir={dir} settings={settings} onChange={setSettings} />
-          <textarea className="code output" value={output ?? ''} readOnly spellCheck={false} aria-label="出力" placeholder="入力すると、ここに結果が表示されます。" />
+          <textarea className="code output" value={output ?? ''} readOnly spellCheck={false} aria-label={t.app39} placeholder={t.app43} />
           <div className="pane-foot">
-            {output !== null && <span>{output.length.toLocaleString()} 文字</span>}
-            {result?.bytes && <span>デコードしたデータ: {formatBytes(result.bytes.data.length)}</span>}
+            {output !== null && <span>{t.app44(output.length.toLocaleString())}</span>}
+            {result?.bytes && <span>{t.app45}{' '}{formatBytes(result.bytes.data.length)}</span>}
           </div>
           <Notes notes={outputNotes} />
         </section>
@@ -394,21 +377,21 @@ export default function App() {
 
       {jwt && <JwtPanel jwt={jwt} />}
       {urlParts && <UrlPartsPanel parts={urlParts} />}
-      {codec === 'unicode' && <CharTable text={plain} title={dir === 'encode' ? '入力の文字を 1 文字ずつ示します。見えない文字・紛らわしい文字には色を付けています。' : 'デコードした結果の文字を 1 文字ずつ示します。'} />}
+      {codec === 'unicode' && <CharTable text={plain} title={dir === 'encode' ? t.app46 : t.app47} />}
 
       <AdSlot slot={import.meta.env.VITE_AD_SLOT_BOTTOM} position="bottom" />
 
       {dragging && (
         <div className="drop-overlay" aria-hidden="true">
-          <p>{fileMode ? 'ここにドロップすると、ファイルを Base64 にします' : 'ここにドロップすると、ファイルを入力に読み込みます'}</p>
+          <p>{fileMode ? t.app48 : t.app49}</p>
         </div>
       )}
 
       <footer className="app-foot">
-        <span>変換結果の正確さは保証しません。本番環境の設定など重要なものは、ほかの方法での確認もあわせて行ってください。</span>
+        <span>{t.app50}</span>
         <nav className="foot-links">
-          <a href="https://ohashid.net/">ohashid.net ツール一覧</a>
-          <a href="https://ohashid.net/privacy.html">プライバシーポリシー</a>
+          <a href="https://ohashid.net/">{t.footTools}</a>
+          <a href="https://ohashid.net/privacy.html">{t.footPrivacy}</a>
         </nav>
       </footer>
     </div>

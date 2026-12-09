@@ -3,6 +3,7 @@ import { CHARSET_LABEL, decodeBytes, formatBytes, hasLoneSurrogate, hexDump, loo
 import { decodeHtml, encodeHtml, stillHasEntities, type HtmlMode } from './html';
 import { decodeUnicode, encodeUnicode, type UnicodeFormat } from './unicode';
 import { decodeUrl, encodeUrl, type UrlMode } from './url';
+import { t } from '../i18n/core';
 
 export type Codec = 'base64' | 'url' | 'html' | 'unicode';
 export type Direction = 'encode' | 'decode';
@@ -11,7 +12,7 @@ export type Note = { level: 'info' | 'warn'; text: string; at?: number };
 export const CODEC_LABEL: Record<Codec, string> = {
   base64: 'Base64',
   url: 'URL',
-  html: 'HTML エンティティ',
+  html: t.codec1,
   unicode: 'Unicode',
 };
 
@@ -49,7 +50,7 @@ export type Result = {
 function bytesToView(bytes: Uint8Array, view: ByteView): { text: string; notes: Note[]; hex: boolean } {
   const notes: Note[] = [];
   if (view === 'hex' || (view === 'auto' && looksBinary(bytes))) {
-    if (view === 'auto') notes.push({ level: 'info', text: `テキストではない (バイナリの) データのようなので、16 進ダンプで表示しています (${formatBytes(bytes.length)})。「ファイルとして保存」で元のデータを保存できます。` });
+    if (view === 'auto') notes.push({ level: 'info', text: t.codec2(formatBytes(bytes.length)) });
     return { text: hexDump(bytes), notes, hex: true };
   }
   const charset: Charset = view === 'auto' ? 'utf-8' : view;
@@ -57,7 +58,7 @@ function bytesToView(bytes: Uint8Array, view: ByteView): { text: string; notes: 
   if (d.invalid) {
     notes.push({
       level: 'warn',
-      text: `${CHARSET_LABEL[charset]} として正しくないバイトがあり、U+FFFD (\ufffd) に置き換えました。文字化けしている場合は、表示する文字コードを変えるか、16 進ダンプで確認してください。`,
+      text: t.codec3(CHARSET_LABEL[charset]),
     });
   }
   return { text: d.text, notes, hex: false };
@@ -69,16 +70,16 @@ export function convert(codec: Codec, dir: Direction, input: string, file: Input
       const o = s.base64;
       if (dir === 'encode') {
         const notes: Note[] = [];
-        if (!file && hasLoneSurrogate(input)) notes.push({ level: 'warn', text: '対になっていないサロゲートがあり、UTF-8 にできないため U+FFFD (\ufffd) としてエンコードしました。' });
+        if (!file && hasLoneSurrogate(input)) notes.push({ level: 'warn', text: t.codec4 });
         const bytes = file ? file.bytes : utf8Encode(input);
         let text = encodeBase64(bytes, o.variant, o.pad);
         if (o.dataUri) text = `data:${file ? file.type || 'application/octet-stream' : 'text/plain;charset=utf-8'};base64,${text.replace(/\n/g, '')}`;
-        if (!file && /[^\x00-\x7f]/.test(input)) notes.push({ level: 'info', text: 'テキストは UTF-8 のバイト列にしてからエンコードしています。' });
+        if (!file && /[^\x00-\x7f]/.test(input)) notes.push({ level: 'info', text: t.codec5 });
         return { text, notes };
       }
       const jwt = parseJwt(input);
       if (jwt) {
-        return { text: jwt.payload, notes: [{ level: 'info', text: '入力は JWT (ヘッダー.ペイロード.署名) なので、ペイロードをデコードして出力しています。ヘッダーと日時は下の「JWT の中身」にあります。' }] };
+        return { text: jwt.payload, notes: [{ level: 'info', text: t.codec6 }] };
       }
       const d = decodeBase64(input);
       if (!d.ok) return { text: null, error: { message: d.error, pos: d.pos }, notes: [] };
@@ -94,8 +95,7 @@ export function convert(codec: Codec, dir: Direction, input: string, file: Input
         return { text: r.text, notes: r.notes };
       }
       const r = decodeUrl(input, { plusAsSpace: o.plusAsSpace, charset: o.charset });
-      const notes: Note[] = r.notes.map((n) => (n.text.includes('「%」') ? { ...n, at: r.badPercent[0] } : n));
-      return { text: r.text, notes, again: /%[0-9A-Fa-f]{2}/.test(r.text) };
+      return { text: r.text, notes: r.notes as Note[], again: /%[0-9A-Fa-f]{2}/.test(r.text) };
     }
     case 'html': {
       const o = s.html;

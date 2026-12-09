@@ -1,61 +1,62 @@
 /**
  * 文字の情報。見えない文字・紛らわしい文字 (コピー & ペーストで紛れ込み、設定ファイルやコマンドで問題になりやすいもの) を見分ける。
  */
+import { t } from '../i18n/core';
 
 const NAMES: Record<number, string> = {
-  0x00: 'NUL (ヌル文字)',
-  0x09: 'タブ',
-  0x0a: '改行 (LF)',
-  0x0d: '復帰 (CR)',
-  0x1b: 'ESC (エスケープ)',
+  0x00: t.chars1,
+  0x09: t.chars2,
+  0x0a: t.chars3,
+  0x0d: t.chars4,
+  0x1b: t.chars5,
   0x7f: 'DEL',
-  0x85: '次行 (NEL)',
-  0xa0: 'ノーブレークスペース (NBSP)',
-  0xad: 'ソフトハイフン',
-  0x034f: '書記素結合子 (CGJ)',
-  0x061c: 'アラビア文字マーク',
-  0x115f: 'ハングル初声フィラー',
-  0x1160: 'ハングル中声フィラー',
-  0x180e: 'モンゴル母音区切り',
-  0x2000: 'EN QUAD (幅のある空白)',
-  0x2001: 'EM QUAD (幅のある空白)',
-  0x2002: 'EN SPACE (幅のある空白)',
-  0x2003: 'EM SPACE (幅のある空白)',
-  0x2004: '1/3 EM の空白',
-  0x2005: '1/4 EM の空白',
-  0x2006: '1/6 EM の空白',
-  0x2007: '数字幅の空白',
-  0x2008: '句読点幅の空白',
-  0x2009: '細い空白 (THIN SPACE)',
-  0x200a: 'ごく細い空白 (HAIR SPACE)',
-  0x200b: 'ゼロ幅スペース (ZWSP)',
-  0x200c: 'ゼロ幅非接合子 (ZWNJ)',
-  0x200d: 'ゼロ幅接合子 (ZWJ)',
-  0x200e: '左から右へのマーク (LRM)',
-  0x200f: '右から左へのマーク (RLM)',
-  0x2028: '行区切り (LINE SEPARATOR)',
-  0x2029: '段落区切り (PARAGRAPH SEPARATOR)',
-  0x202a: '双方向テキストの制御 (LRE)',
-  0x202b: '双方向テキストの制御 (RLE)',
-  0x202c: '双方向テキストの制御 (PDF)',
-  0x202d: '双方向テキストの制御 (LRO)',
-  0x202e: '双方向テキストの制御 (RLO、文字の向きを逆にする)',
-  0x202f: '狭いノーブレークスペース',
-  0x205f: '数学用の空白',
-  0x2060: '単語結合子 (WJ)',
-  0x2061: '不可視の関数適用',
-  0x2062: '不可視の乗算',
-  0x2063: '不可視の区切り',
-  0x2064: '不可視の加算',
-  0x2066: '双方向テキストの分離 (LRI)',
-  0x2067: '双方向テキストの分離 (RLI)',
-  0x2068: '双方向テキストの分離 (FSI)',
-  0x2069: '双方向テキストの分離 (PDI)',
-  0x3000: '全角スペース',
-  0x3164: 'ハングルフィラー',
-  0xfeff: 'BOM / ゼロ幅ノーブレークスペース',
-  0xfffc: 'オブジェクト置換文字',
-  0xfffd: '置換文字 (文字化けの印)',
+  0x85: t.chars6,
+  0xa0: t.chars7,
+  0xad: t.chars8,
+  0x034f: t.chars9,
+  0x061c: t.chars10,
+  0x115f: t.chars11,
+  0x1160: t.chars12,
+  0x180e: t.chars13,
+  0x2000: t.chars14,
+  0x2001: t.chars15,
+  0x2002: t.chars16,
+  0x2003: t.chars17,
+  0x2004: t.chars18,
+  0x2005: t.chars19,
+  0x2006: t.chars20,
+  0x2007: t.chars21,
+  0x2008: t.chars22,
+  0x2009: t.chars23,
+  0x200a: t.chars24,
+  0x200b: t.chars25,
+  0x200c: t.chars26,
+  0x200d: t.chars27,
+  0x200e: t.chars28,
+  0x200f: t.chars29,
+  0x2028: t.chars30,
+  0x2029: t.chars31,
+  0x202a: t.chars32,
+  0x202b: t.chars33,
+  0x202c: t.chars34,
+  0x202d: t.chars35,
+  0x202e: t.chars36,
+  0x202f: t.chars37,
+  0x205f: t.chars38,
+  0x2060: t.chars39,
+  0x2061: t.chars40,
+  0x2062: t.chars41,
+  0x2063: t.chars42,
+  0x2064: t.chars43,
+  0x2066: t.chars44,
+  0x2067: t.chars45,
+  0x2068: t.chars46,
+  0x2069: t.chars47,
+  0x3000: t.chars48,
+  0x3164: t.chars49,
+  0xfeff: t.chars50,
+  0xfffc: t.chars51,
+  0xfffd: t.chars52,
 };
 
 export type CharKind = 'normal' | 'invisible' | 'notice';
@@ -75,23 +76,23 @@ export type CharInfo = {
 export const codeOf = (cp: number) => 'U+' + cp.toString(16).toUpperCase().padStart(4, '0');
 
 function category(ch: string): string {
-  if (/\p{Cc}/u.test(ch)) return '制御文字';
-  if (/\p{Cf}/u.test(ch)) return '書式制御 (見えない)';
-  if (/\p{Zs}/u.test(ch)) return '空白';
-  if (/\p{Zl}|\p{Zp}/u.test(ch)) return '区切り';
-  if (/\p{M}/u.test(ch)) return '結合文字';
-  if (/\p{Script=Han}/u.test(ch)) return '漢字';
-  if (/\p{Script=Hiragana}/u.test(ch)) return 'ひらがな';
-  if (/\p{Script=Katakana}/u.test(ch)) return 'カタカナ';
-  if (/\p{L}/u.test(ch)) return '文字';
-  if (/\p{N}/u.test(ch)) return '数字';
-  if (/\p{P}/u.test(ch)) return '句読点';
-  if (/\p{Extended_Pictographic}/u.test(ch)) return '絵文字';
-  if (/\p{S}/u.test(ch)) return '記号';
-  if (/\p{Co}/u.test(ch)) return '私用領域';
-  if (/\p{Cs}/u.test(ch)) return 'サロゲート (対になっていない)';
-  if (/\p{Cn}/u.test(ch)) return '未割り当て';
-  return 'その他';
+  if (/\p{Cc}/u.test(ch)) return t.chars53;
+  if (/\p{Cf}/u.test(ch)) return t.chars54;
+  if (/\p{Zs}/u.test(ch)) return t.charTable9;
+  if (/\p{Zl}|\p{Zp}/u.test(ch)) return t.chars55;
+  if (/\p{M}/u.test(ch)) return t.chars56;
+  if (/\p{Script=Han}/u.test(ch)) return t.chars57;
+  if (/\p{Script=Hiragana}/u.test(ch)) return t.chars58;
+  if (/\p{Script=Katakana}/u.test(ch)) return t.chars59;
+  if (/\p{L}/u.test(ch)) return t.charTable7;
+  if (/\p{N}/u.test(ch)) return t.chars60;
+  if (/\p{P}/u.test(ch)) return t.chars61;
+  if (/\p{Extended_Pictographic}/u.test(ch)) return t.chars62;
+  if (/\p{S}/u.test(ch)) return t.chars63;
+  if (/\p{Co}/u.test(ch)) return t.chars64;
+  if (/\p{Cs}/u.test(ch)) return t.chars65;
+  if (/\p{Cn}/u.test(ch)) return t.chars66;
+  return t.chars67;
 }
 
 export function charInfo(cp: number): CharInfo {
@@ -102,26 +103,26 @@ export function charInfo(cp: number): CharInfo {
   if (cp === 0x09 || cp === 0x0a || cp === 0x0d) kind = 'normal';
   else if (cp < 0x20 || (cp >= 0x7f && cp <= 0x9f)) {
     kind = 'invisible';
-    name ??= `制御文字 (${codeOf(cp)})`;
+    name ??= t.chars68(codeOf(cp));
   } else if ((cp >= 0xfe00 && cp <= 0xfe0f) || (cp >= 0xe0100 && cp <= 0xe01ef)) {
     kind = 'invisible';
-    name = '異体字セレクタ';
+    name = t.chars69;
   } else if (cp >= 0xe0000 && cp <= 0xe007f) {
     kind = 'invisible';
-    name = 'タグ文字';
+    name = t.chars70;
   } else if (cp === 0xfffd) {
     kind = 'notice';
   } else if (name || /\p{Cf}|\p{Zs}|\p{Zl}|\p{Zp}/u.test(ch)) {
     if (cp !== 0x20) kind = 'invisible';
   } else if (cp >= 0xff01 && cp <= 0xff5e) {
     kind = 'notice';
-    name = '全角の英数字・記号';
+    name = t.chars71;
   } else if (cp >= 0xff61 && cp <= 0xff9f) {
     kind = 'notice';
-    name = '半角カナ';
-  } else if (cat === 'サロゲート (対になっていない)') {
+    name = t.chars72;
+  } else if (/\p{Cs}/u.test(ch)) {
     kind = 'notice';
-    name = '対になっていないサロゲート';
+    name = t.chars73;
   }
   if (kind === 'invisible' && !name) name = `${cat} (${codeOf(cp)})`;
   return { cp, ch, code: codeOf(cp), kind, name, category: cat };

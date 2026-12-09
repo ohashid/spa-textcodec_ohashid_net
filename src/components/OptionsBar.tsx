@@ -1,5 +1,6 @@
 import { CHARSETS, CHARSET_LABEL, type Charset } from '../lib/bytes';
 import type { ByteView, Codec, Direction, Settings } from '../lib/codec';
+import { t } from '../i18n/core';
 
 function Check({ checked, onChange, children, title }: { checked: boolean; onChange: (v: boolean) => void; children: string; title?: string }) {
   return (
@@ -37,33 +38,29 @@ export function OptionsBar({ codec, dir, settings, onChange }: { codec: Codec; d
       return (
         <div className="options">
           <Select
-            label="形式"
+            label={t.app24}
             value={o.variant}
             onChange={(v) => set('base64', { variant: v })}
             options={[
-              ['standard', '標準 (+ / =)'],
-              ['url', 'URL 用 (- _)'],
-              ['mime', '76 文字で改行 (MIME)'],
+              ['standard', t.optionsBar1],
+              ['url', t.optionsBar2],
+              ['mime', t.optionsBar3],
             ]}
           />
           {o.variant === 'url' && (
-            <Check checked={o.pad} onChange={(v) => set('base64', { pad: v })}>
-              パディング (=) を付ける
-            </Check>
+            <Check checked={o.pad} onChange={(v) => set('base64', { pad: v })}>{t.optionsBar4}</Check>
           )}
-          <Check checked={o.dataUri} onChange={(v) => set('base64', { dataUri: v })} title="data:<種類>;base64,... の形にします (HTML・CSS への埋め込み用)">
-            data URI にする
-          </Check>
+          <Check checked={o.dataUri} onChange={(v) => set('base64', { dataUri: v })} title={t.optionsBar5}>{t.optionsBar6}</Check>
         </div>
       );
     }
     return (
       <div className="options">
         <Select<ByteView>
-          label="表示"
+          label={t.optionsBar7}
           value={o.view}
           onChange={(v) => set('base64', { view: v })}
-          options={[['auto', '自動 (テキストなら UTF-8)'], ...charsetOptions.map(([c, l]) => [c, `テキスト (${l})`] as [ByteView, string]), ['hex', '16 進ダンプ']]}
+          options={[['auto', t.optionsBar8], ...charsetOptions.map(([c, l]) => [c, t.optionsBar9(l)] as [ByteView, string]), ['hex', t.optionsBar10]]}
         />
       </div>
     );
@@ -75,13 +72,13 @@ export function OptionsBar({ codec, dir, settings, onChange }: { codec: Codec; d
       return (
         <div className="options">
           <Select
-            label="対象"
+            label={t.optionsBar11}
             value={o.mode}
             onChange={(v) => set('url', { mode: v })}
             options={[
-              ['component', 'パラメーターの値など (英数字と - . _ ~ 以外をすべて)'],
-              ['uri', 'URL 全体 (/ ? & = などの区切りは残す)'],
-              ['form', 'フォームの形式 (空白は +)'],
+              ['component', t.optionsBar12],
+              ['uri', t.optionsBar13],
+              ['form', t.optionsBar14],
             ]}
           />
         </div>
@@ -89,10 +86,8 @@ export function OptionsBar({ codec, dir, settings, onChange }: { codec: Codec; d
     }
     return (
       <div className="options">
-        <Check checked={o.plusAsSpace} onChange={(v) => set('url', { plusAsSpace: v })} title="クエリ文字列やフォームの形式では「+」は空白を表します">
-          「+」を空白にする
-        </Check>
-        <Select label="文字コード" value={o.charset} onChange={(v) => set('url', { charset: v })} options={charsetOptions} />
+        <Check checked={o.plusAsSpace} onChange={(v) => set('url', { plusAsSpace: v })} title={t.optionsBar15}>{t.optionsBar16}</Check>
+        <Select label={t.optionsBar17} value={o.charset} onChange={(v) => set('url', { charset: v })} options={charsetOptions} />
       </div>
     );
   }
@@ -103,22 +98,22 @@ export function OptionsBar({ codec, dir, settings, onChange }: { codec: Codec; d
       return (
         <div className="options">
           <Select
-            label="対象"
+            label={t.optionsBar11}
             value={o.mode}
             onChange={(v) => set('html', { mode: v })}
             options={[
-              ['minimal', '& < > " \' だけ'],
-              ['nonascii', 'ASCII 以外の文字も数値参照に'],
+              ['minimal', t.optionsBar18],
+              ['nonascii', t.optionsBar19],
             ]}
           />
           {o.mode === 'nonascii' && (
             <Select
-              label="数値の書き方"
+              label={t.optionsBar20}
               value={o.numeric}
               onChange={(v) => set('html', { numeric: v })}
               options={[
-                ['hex', '16 進数 (&#x3042;)'],
-                ['dec', '10 進数 (&#12354;)'],
+                ['hex', t.optionsBar21],
+                ['dec', t.optionsBar22],
               ]}
             />
           )}
@@ -127,7 +122,7 @@ export function OptionsBar({ codec, dir, settings, onChange }: { codec: Codec; d
     }
     return (
       <div className="options">
-        <span className="hint-inline">名前付き参照 (&amp;hellip; など 2,000 以上) と数値参照をすべて戻します。</span>
+        <span className="hint-inline">{t.optionsBar23}</span>
       </div>
     );
   }
@@ -137,28 +132,26 @@ export function OptionsBar({ codec, dir, settings, onChange }: { codec: Codec; d
     return (
       <div className="options">
         <Select
-          label="形式"
+          label={t.app24}
           value={o.format}
           onChange={(v) => set('unicode', { format: v })}
           options={[
-            ['js', '\\uXXXX (JSON・JavaScript・Java)'],
+            ['js', t.optionsBar24],
             ['es6', '\\u{XXXX} (JavaScript ES2015)'],
-            ['python', '\\uXXXX と \\UXXXXXXXX (Python・C)'],
-            ['codepoint', 'U+XXXX (コードポイント)'],
+            ['python', t.optionsBar25],
+            ['codepoint', t.optionsBar26],
           ]}
         />
         {o.format !== 'codepoint' && (
-          <Check checked={o.nonAsciiOnly} onChange={(v) => set('unicode', { nonAsciiOnly: v })}>
-            ASCII の文字はそのまま
-          </Check>
+          <Check checked={o.nonAsciiOnly} onChange={(v) => set('unicode', { nonAsciiOnly: v })}>{t.optionsBar27}</Check>
         )}
       </div>
     );
   }
   return (
     <div className="options">
-      <Check checked={o.simpleEscapes} onChange={(v) => set('unicode', { simpleEscapes: v })} title="\n \t \\ \&quot; などのエスケープも文字に戻します">
-        {'\\n \\t などのエスケープも戻す'}
+      <Check checked={o.simpleEscapes} onChange={(v) => set('unicode', { simpleEscapes: v })} title={t.optionsBar28}>
+        {t.optionsBar29}
       </Check>
     </div>
   );
